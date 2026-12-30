@@ -1,1 +1,33 @@
-# camera-shooting-game
+# 찰칵 배틀
+
+폰 카메라로 친구를 조준해 쏘는 1:1 웹 게임. 설치 없이 브라우저에서 열린다.
+
+- 몸 10점, 머리 25점, 체력 100. 체력이 0이 되면 5초 쓰러지고 상대가 50점을 더 받는다.
+- 한 판 3~5분. 12발 쏘면 자동 장전.
+- 카메라 영상은 폰 안에서만 처리하고 어디로도 보내지 않는다.
+
+## 실행
+
+빌드 과정이 없는 정적 사이트다. 카메라 때문에 HTTPS(또는 localhost)에서만 동작한다.
+
+    npx http-server . -p 8080
+
+`?signal=localhost:9000`을 붙이면 로컬 PeerServer(`npx peerjs --port 9000`)를 쓴다.
+
+## 구조
+
+| 파일 | 역할 |
+|---|---|
+| `js/match.js` | 규칙 (체력, 탄창, 점수) |
+| `js/detector.js` | 사람 인식과 명중 부위 판정 |
+| `js/net.js` | 두 폰 연결과 재접속 (PeerJS) |
+| `js/main.js` | 화면 흐름 |
+| `js/rank.js` | 이 기기에 저장되는 랭킹 |
+
+## 한계
+
+- 조준점에 걸린 사람이 누구인지는 구분하지 않는다. 지나가는 사람도 맞는다.
+- 두 폰의 첫 연결은 PeerJS 공용 서버를 쓴다.
+- 아이폰 브라우저는 진동을 지원하지 않아 화면 번쩍임과 소리로 대신한다.
+
+`vendor/`: PeerJS (MIT), qrcode-generator (MIT), MediaPipe Tasks Vision (Apache-2.0), EfficientDet-Lite0 (Apache-2.0)
