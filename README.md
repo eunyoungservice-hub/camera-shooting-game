@@ -6,6 +6,8 @@
 - 한 판 3~5분. 12발 쏘면 자동 장전.
 - 카메라 영상은 폰 안에서만 처리하고 어디로도 보내지 않는다.
 
+**게임 열기:** https://eunyoungservice-hub.github.io/camera-shooting-game/
+
 ## 실행
 
 빌드 과정이 없는 정적 사이트다. 카메라 때문에 HTTPS(또는 localhost)에서만 동작한다.
