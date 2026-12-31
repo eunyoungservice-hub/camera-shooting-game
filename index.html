@@ -29,6 +29,7 @@
       <path d="M195 88v44M195 278v44M78 205h44M268 205h44"/>
     </g>
   </svg>
+  <div class="col">
   <h1>찰칵 배틀</h1>
   <p class="lead">폰 카메라로 친구를 조준하고 쏘세요.</p>
   <form id="enter" class="stack">
@@ -45,15 +46,19 @@
     </div>
   </form>
   <p id="homeMsg" class="msg" role="alert"></p>
+  </div>
 </section>
 
 <section id="lobby" class="screen" hidden>
+  <div class="col">
   <h2 id="lobbyTitle">친구를 부르세요</h2>
   <div id="invite">
     <div id="qr" aria-label="입장 QR 코드"></div>
     <p class="code"><span>방 코드</span><b id="roomCode"></b></p>
     <button id="share" class="btn" type="button">링크 보내기</button>
   </div>
+  </div>
+  <div class="col">
   <ul id="ready">
     <li id="rCam">카메라<b>준비 중</b></li>
     <li id="rModel">사람 인식<b>0%</b></li>
@@ -61,14 +66,15 @@
   </ul>
   <fieldset id="durations">
     <legend>게임 시간</legend>
+    <label><input type="radio" name="dur" value="60"><span>1분</span></label>
     <label><input type="radio" name="dur" value="180" checked><span>3분</span></label>
-    <label><input type="radio" name="dur" value="240"><span>4분</span></label>
     <label><input type="radio" name="dur" value="300"><span>5분</span></label>
   </fieldset>
   <button id="start" class="btn main" type="button" disabled>시작</button>
   <p id="lobbyMsg" class="msg" role="status"></p>
   <p class="safe">차와 계단이 없는 곳에서 하세요. 걸을 때는 화면 말고 앞을 보세요.</p>
   <button id="leave" class="btn ghost" type="button">나가기</button>
+  </div>
 </section>
 
 <section id="game" hidden>
@@ -93,13 +99,17 @@
 </section>
 
 <section id="result" class="screen" hidden>
+  <div class="col">
   <h2 id="verdict"></h2>
   <p id="resultSub" class="lead"></p>
+  </div>
+  <div class="col">
   <table id="stats"><thead><tr><th></th><th id="colMe"></th><th id="colFoe"></th></tr></thead><tbody></tbody></table>
   <button id="again" class="btn main" type="button">한 판 더</button>
   <div class="row">
     <button id="toRank" class="btn ghost" type="button">랭킹</button>
     <button id="toHome" class="btn ghost" type="button">처음으로</button>
+  </div>
   </div>
 </section>
 

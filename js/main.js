@@ -182,7 +182,7 @@ function onSnap(m) {
     if (!g.foeFinal && t.hits >= g.dealt.hits) { g.dealt = t; draw(g); }
     g.foeShots = Math.max(0, Math.trunc(x.shots) || 0);
     if (x.over === true) { g.foeFinal = true; if (g.over) finish(g); }
-  } else if (x && S.mode === 'guest' && x.over === false && [180, 240, 300].includes(x.sec) && S.cam && S.model) {
+  } else if (x && S.mode === 'guest' && x.over === false && [60, 180, 300].includes(x.sec) && S.cam && S.model) {
     startGame(x.sec, String(x.id), Math.max(0, Number(x.elapsed) || 0), x);
   }
   rematch();

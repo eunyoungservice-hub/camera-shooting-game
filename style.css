@@ -13,6 +13,7 @@ button{cursor:pointer;touch-action:manipulation}
 
 .screen{min-height:100dvh;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:14px;
   padding:calc(16px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+.col{display:flex;flex-direction:column;gap:14px}
 .poster{width:100%;max-height:36dvh}
 .stack{display:flex;flex-direction:column;gap:10px}
 .stack label{font-weight:700;margin-bottom:-6px}
@@ -85,3 +86,34 @@ td:first-child,th:first-child{text-align:start}
 #verdict{font-size:72px}
 @media(prefers-reduced-motion:reduce){#cam,.bar i{transition:none}#hurt.on{animation-duration:.2s}}
 @media(max-height:680px){.poster{max-height:26dvh}h1{font-size:48px}}
+
+/* 가로로 든 폰 */
+@media(orientation:landscape) and (max-height:560px){
+  .screen{max-width:920px;flex-direction:row;align-items:center;gap:28px;
+    padding:calc(12px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left))}
+  .screen>*{flex:1}
+  #rank{flex-direction:column;align-items:stretch;justify-content:center;max-width:640px}
+  #rank>*{flex:none}
+  .col,.stack{gap:8px}
+  .poster{max-height:88dvh}
+  h1{font-size:44px}h2{font-size:36px;margin:0}#verdict{font-size:64px}
+  .btn,input[type=text],input:not([type]){min-height:46px;height:46px}
+  .btn.main{min-height:50px;height:50px;font-size:24px}
+  .msg:empty{display:none}
+  #ready li{padding:6px 2px}
+  fieldset span{height:44px}
+  th,td{padding:4px}
+  .safe{font-size:14px;line-height:1.35}
+
+  .top{left:50%;right:auto;transform:translateX(-50%);width:min(520px,60vw);padding:calc(6px + env(safe-area-inset-top)) 16px 8px;border-radius:0 0 16px 16px}
+  time{font-size:32px}
+  .bottom{inset:0;padding:0;pointer-events:none}
+  .bottom button{position:absolute;pointer-events:auto}
+  #fire{right:calc(22px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:116px;height:116px}
+  #zoom{right:calc(42px + env(safe-area-inset-right));bottom:calc(152px + env(safe-area-inset-bottom))}
+  #reload{left:calc(22px + env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom))}
+  #quit{right:auto;left:calc(12px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));line-height:1.2}
+  #pop{top:calc(50% - 112px);font-size:34px}
+  #aim{width:130px;height:130px;margin:-65px}
+  #banner{font-size:42px;padding:12px}
+}
