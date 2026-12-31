@@ -237,7 +237,7 @@ function tick(g) {
     if (!g.started) { g.started = true; sfx.go(); buzz(200); }
     if (now >= g.end) return endGame(g);
     if (g.body.tick(now)) { sfx.go(); sendSnap(); }
-    if (g.gun.tick(now)) sfx.reload();
+    g.gun.tick(now);
     if (g.body.isDown(now)) banner('쓰러짐', `${Math.ceil((g.body.downUntil - now) / 1000)}초 뒤 부활`);
     else if (S.mode !== 'practice' && !S.linked) banner('연결 끊김', '다시 연결하고 있어요');
     else if (now < g.t0 + 700) banner('시작');
@@ -270,6 +270,7 @@ function fire() {
   if (!g || !g.started || g.over || g.body.isDown(performance.now())) return;
   if (!g.gun.fire(performance.now())) return draw(g);
   sfx.fire(); buzz(25);
+  if (g.gun.reloadEnd) setTimeout(sfx.reload, 450); // 마지막 발이면 자동 장전
   $('aim').classList.add('kick'); setTimeout(() => $('aim').classList.remove('kick'), 90);
   draw(g);
   const zone = aimAt($('cam')); // 누른 순간의 화면으로 판정

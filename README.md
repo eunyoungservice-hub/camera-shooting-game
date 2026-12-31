@@ -24,6 +24,7 @@
 | `js/detector.js` | 사람 인식과 명중 부위 판정 |
 | `js/net.js` | 두 폰 연결과 재접속 (MQTT) |
 | `js/main.js` | 화면 흐름 |
+| `js/sound.js`, `js/gunshot.js` | 효과음 (총성과 장전음 합성) |
 | `js/rank.js` | 이 기기에 저장되는 랭킹 |
 
 ## 한계
