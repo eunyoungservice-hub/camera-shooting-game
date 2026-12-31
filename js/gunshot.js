@@ -40,7 +40,7 @@ export function gunshot(sr) {
     out[i] = v * Math.min(1, (n - i) / (0.1 * sr));
   }
   clack(out, sr, 0.085, 0.1, [2300, 3700]); // 슬라이드
-  return normalise(out, 0.95);
+  return normalise(normalise(out, 2.6).map(Math.tanh), 0.95); // 폰 스피커에서도 크게 들리게 눌러 준다
 }
 
 export function reloadSound(sr) {
