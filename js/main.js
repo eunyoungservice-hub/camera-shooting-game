@@ -6,7 +6,7 @@ import { unlock, sfx, buzz } from './sound.js';
 
 const $ = id => document.getElementById(id);
 const COUNTDOWN = 4000, PRACTICE_SEC = 60;
-const S = { mode: null, me: '', foe: '', net: null, linked: false, cam: false, model: false, foeReady: false, g: null, foeAgain: false };
+const S = { mode: null, me: '', foe: '', net: null, linked: false, cam: false, model: false, foeReady: false, server: false, g: null, foeAgain: false, meAgain: false };
 let stream, wake;
 
 const show = id => { for (const s of document.querySelectorAll('body>section')) s.hidden = s.id !== id; scrollTo(0, 0); };
@@ -34,7 +34,7 @@ function enter(mode, code) {
   $('homeMsg').textContent = '';
   S.me = cleanName($('name').value);
   try { localStorage.setItem('chalkak-name', S.me); } catch { /* 무시 */ }
-  Object.assign(S, { mode, code, foe: mode === 'practice' ? '연습' : '친구', linked: false, foeReady: false, foeAgain: false });
+  Object.assign(S, { mode, code, foe: mode === 'practice' ? '연습' : '친구', linked: false, foeReady: false, server: false, foeAgain: false, meAgain: false });
   unlock();
   openLobby();
   startCamera();
@@ -74,12 +74,26 @@ function row(id, ok, text) { $(id).classList.toggle('ok', ok); $(id).querySelect
 function refresh() {
   if (S.cam) row('rCam', true, '준비됨');
   if (S.model) row('rModel', true, '준비됨');
-  if (S.mode !== 'practice') row('rPeer', S.linked && S.foeReady, !S.linked ? '기다리는 중' : S.foeReady ? `${S.foe} 준비됨` : `${S.foe} 준비 중`);
+  if (S.mode !== 'practice') row('rPeer', S.linked && S.foeReady, !S.server ? '서버 연결 중' : !S.linked ? '기다리는 중' : S.foeReady ? `${S.foe} 준비됨` : `${S.foe} 준비 중`);
   const mine = S.cam && S.model;
   $('start').disabled = !(mine && (S.mode === 'practice' || (S.linked && S.foeReady)));
   if (S.mode === 'guest' && mine && S.linked) $('lobbyMsg').textContent = `${S.foe}님이 시작하면 바로 시작돼요.`;
 }
-const sendHello = () => S.net?.send({ t: 'hello', name: S.me, ready: S.cam && S.model });
+
+// 내 상태 전체를 1초마다, 그리고 바뀔 때마다 보낸다. 하나쯤 사라져도 다음 것이 메운다.
+function sendSnap() {
+  const g = S.g;
+  S.net?.send({
+    t: 'snap', name: S.me, ready: S.cam && S.model, again: S.meAgain,
+    game: g && { id: g.id, sec: g.sec, elapsed: Math.round(performance.now() - g.t0 + COUNTDOWN), over: g.over, tally: g.body.t, dealt: g.dealt, shots: g.gun.shots, foeShots: g.foeShots },
+  });
+}
+setInterval(() => {
+  if (!S.net) return;
+  sendSnap();
+  const g = S.g;
+  if (g && !g.over) for (const h of g.pending.values()) S.net.send(h);
+}, 1000);
 
 async function startCamera() {
   if (stream?.active) { S.cam = true; refresh(); return; }
@@ -92,7 +106,7 @@ async function startCamera() {
     await $('cam').play().catch(() => {});
     stream.getVideoTracks()[0].addEventListener('ended', () => { S.cam = false; if (S.mode) startCamera(); });
     S.cam = true;
-    refresh(); sendHello();
+    refresh(); sendSnap();
   } catch (e) {
     row('rCam', false, '사용 불가');
     $('lobbyMsg').textContent = e.name === 'NotAllowedError'
@@ -107,7 +121,7 @@ async function loadModel() {
   try {
     await loadDetector(p => row('rModel', false, `${p}%`));
     S.model = true;
-    refresh(); sendHello();
+    refresh(); sendSnap();
   } catch (e) {
     console.error(e);
     row('rModel', false, '실패');
@@ -116,44 +130,29 @@ async function loadModel() {
 }
 
 /* ---------- 연결 ---------- */
+let hintTimer;
 function openNet() {
   S.net = connect({
     code: S.code, host: S.mode === 'host',
     on: {
-      open() {
-        S.linked = true; sendHello(); refresh();
-        const g = S.g;
-        if (g) { for (const h of g.pending.values()) S.net.send(h); sendState(g); if (g.over) sendFinal(g); }
-      },
+      open() { S.linked = true; clearTimeout(hintTimer); if (!S.g) $('lobbyMsg').textContent = ''; sendSnap(); refresh(); },
       close() { S.linked = false; S.foeReady = false; refresh(); },
+      server(ok) { S.server = ok; if (ok) sendSnap(); refresh(); },
       message: onMessage,
-      error(kind) {
-        if (S.g) return;
-        const m = {
-          'peer-unavailable': '아직 방을 찾지 못했어요. 코드가 맞는지 확인해 주세요. 계속 찾고 있어요.',
-          'network': '연결 서버에 닿지 않아요. 다시 시도하고 있어요.',
-          'server-error': '연결 서버에 닿지 않아요. 다시 시도하고 있어요.',
-          'unavailable-id': '방 코드가 겹쳤어요. 나갔다가 방을 다시 만들어 주세요.',
-          'browser-incompatible': '이 브라우저는 지원하지 않아요. Safari나 Chrome에서 열어 주세요.',
-        }[kind];
-        if (m) $('lobbyMsg').textContent = m;
-      },
     },
   });
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => {
+    if (!S.net || S.linked) return;
+    if (!S.server) $('lobbyMsg').textContent = '연결 서버에 닿지 않아요. 다른 와이파이나 LTE로 바꿔 보세요.';
+    else if (S.mode === 'guest') $('lobbyMsg').textContent = '방을 찾고 있어요. 코드가 맞는지, 친구 폰에 게임 화면이 켜져 있는지 확인해 주세요.';
+  }, 9000);
 }
 function onMessage(m) {
   const g = S.g;
   switch (m.t) {
-    case 'hello':
-      S.foe = cleanName(m.name); S.foeReady = m.ready === true;
-      if (S.mode === 'guest' && !g) $('lobbyMsg').textContent = '';
-      $('foeName').textContent = S.foe;
-      refresh();
-      break;
+    case 'snap': onSnap(m); break;
     case 'full': leave(); $('homeMsg').textContent = '이미 두 명이 게임 중인 방이에요.'; break;
-    case 'start':
-      if (S.mode === 'guest' && [180, 240, 300].includes(m.sec)) startGame(m.sec, String(m.id));
-      break;
     case 'hit': {
       if (!g || m.game !== g.id) return;
       if (!g.over && g.started) {
@@ -164,24 +163,30 @@ function onMessage(m) {
       break;
     }
     case 'ack':
-      if (!g || m.game !== g.id || !g.pending.delete(String(m.id))) return;
+      if (!g || m.game !== g.id || !g.pending.delete(String(m.id)) || g.foeFinal) return;
       onAck(g, cleanTally(m.tally));
       break;
-    case 'state': if (g && m.game === g.id && !g.foeFinal) { g.dealt = cleanTally(m.tally); draw(g); } break;
-    case 'final':
-      if (!g || m.game !== g.id) return;
-      g.foeFinal = true; g.dealt = cleanTally(m.tally); g.foeShots = Math.max(0, Math.trunc(m.shots) || 0);
-      if (g.over) finish(g);
-      break;
-    case 'again': S.foeAgain = true; rematch(); break;
     case 'bye':
-      S.foeReady = false;
       if (g && !g.done) { g.left = true; endGame(g); }
+      else if (g) { $('again').disabled = true; $('resultSub').textContent = `${S.foe}님이 나갔어요.`; }
       break;
   }
 }
-const sendState = g => S.net?.send({ t: 'state', game: g.id, tally: g.body.t });
-const sendFinal = g => S.net?.send({ t: 'final', game: g.id, tally: g.body.t, shots: g.gun.shots });
+function onSnap(m) {
+  S.foe = cleanName(m.name); S.foeReady = m.ready === true; S.foeAgain = m.again === true;
+  $('foeName').textContent = S.foe;
+  refresh();
+  const x = m.game, g = S.g;
+  if (x && g && x.id === g.id) {
+    const t = cleanTally(x.tally);
+    if (!g.foeFinal && t.hits >= g.dealt.hits) { g.dealt = t; draw(g); }
+    g.foeShots = Math.max(0, Math.trunc(x.shots) || 0);
+    if (x.over === true) { g.foeFinal = true; if (g.over) finish(g); }
+  } else if (x && S.mode === 'guest' && x.over === false && [180, 240, 300].includes(x.sec) && S.cam && S.model) {
+    startGame(x.sec, String(x.id), Math.max(0, Number(x.elapsed) || 0), x);
+  }
+  rematch();
+}
 
 /* ---------- 게임 ---------- */
 $('start').addEventListener('click', () => {
@@ -191,17 +196,19 @@ $('start').addEventListener('click', () => {
 });
 function hostStart() {
   const sec = +document.querySelector('[name=dur]:checked').value, id = newCode();
-  S.net.send({ t: 'start', sec, id });
   startGame(sec, id);
+  sendSnap();
 }
 
-function startGame(sec, id) {
+// elapsed, past: 손님은 방장보다 조금 늦게, 또는 새로고침 뒤 중간에 들어온다
+function startGame(sec, id, elapsed = 0, past = null) {
   clearInterval(S.g?.timer);
-  const now = performance.now();
+  const now = performance.now() - elapsed;
   const g = S.g = {
     id, sec, t0: now + COUNTDOWN, end: now + COUNTDOWN + sec * 1000, started: false, over: false, done: false,
-    body: new Body(), gun: new Gun(), dealt: emptyTally(), pending: new Map(), seq: 0, count: 0, foeFinal: false, foeShots: 0, zoom: 1, lock: null,
+    body: new Body(), gun: new Gun(), dealt: emptyTally(), pending: new Map(), tag: newCode(6), seq: 0, count: 0, foeFinal: false, foeShots: 0, zoom: 1, lock: null,
   };
+  if (past) { g.body.t = cleanTally(past.dealt); g.dealt = cleanTally(past.tally); g.gun.shots = Math.max(0, Math.trunc(past.foeShots) || 0); }
   S.foeAgain = S.meAgain = false;
   $('meName').textContent = S.me; $('foeName').textContent = S.foe;
   $('pop').textContent = ''; $('clock').className = ''; setZoom(g, 1);
@@ -229,7 +236,7 @@ function tick(g) {
   } else {
     if (!g.started) { g.started = true; sfx.go(); buzz(200); }
     if (now >= g.end) return endGame(g);
-    if (g.body.tick(now)) { sfx.go(); sendState(g); }
+    if (g.body.tick(now)) { sfx.go(); sendSnap(); }
     if (g.gun.tick(now)) sfx.reload();
     if (g.body.isDown(now)) banner('쓰러짐', `${Math.ceil((g.body.downUntil - now) / 1000)}초 뒤 부활`);
     else if (S.mode !== 'practice' && !S.linked) banner('연결 끊김', '다시 연결하고 있어요');
@@ -269,7 +276,7 @@ function fire() {
   setLock(g, zone);
   if (!zone) return;
   if (S.mode === 'practice') return practiceHit(g, zone);
-  const h = { t: 'hit', game: g.id, id: `${S.mode}-${++g.seq}`, zone };
+  const h = { t: 'hit', game: g.id, id: `${g.tag}-${++g.seq}`, zone };
   g.pending.set(h.id, h);
   S.net.send(h);
 }
@@ -314,7 +321,7 @@ function endGame(g) {
   g.over = true; clearInterval(g.timer); draw(g);
   sfx.go(); buzz(400); banner('끝', S.mode === 'practice' || g.left ? '' : '점수 집계 중');
   if (S.mode === 'practice' || g.left) return setTimeout(() => finish(g), 900);
-  sendFinal(g);
+  sendSnap();
   if (g.foeFinal) finish(g);
   setTimeout(() => finish(g), 8000); // 상대 응답이 없으면 마지막으로 받은 기록으로
 }
@@ -346,19 +353,19 @@ function tr(cells) { const r = document.createElement('tr'); for (const c of cel
 $('again').addEventListener('click', () => {
   unlock();
   if (S.mode === 'practice') return startGame(PRACTICE_SEC, 'solo');
-  S.meAgain = true; S.net.send({ t: 'again' });
+  S.meAgain = true; sendSnap();
   $('again').disabled = true; $('again').textContent = '상대를 기다리는 중';
   rematch();
 });
 function rematch() {
   if (!S.g?.done) return;
-  if (S.foeAgain && !S.meAgain) $('resultSub').textContent = `${S.foe}님이 한 판 더 하자고 해요.`;
+  if (S.foeAgain && !S.meAgain && $('rank').hidden) $('resultSub').textContent = `${S.foe}님이 한 판 더 하자고 해요.`;
   if (S.mode === 'host' && S.foeAgain && S.meAgain) hostStart();
 }
 $('toHome').addEventListener('click', leave);
 
 function leave() {
-  S.net?.send({ t: 'bye' }); S.net?.close(); S.net = null;
+  clearTimeout(hintTimer); S.net?.close(); S.net = null;
   clearInterval(S.g?.timer); S.g = null; S.mode = null; S.linked = S.foeReady = false;
   stopCamera(); wake?.release().catch(() => {}); banner('');
   row('rPeer', false, '기다리는 중');
